@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>荣耀喝彩墙</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入 Bmob SDK (最新版) -->
+    <script src="https://unpkg.com/bmob.js-sdk-v4@4.0.0/dist/Bmob-4.0.0.min.js"></script>
+
+    <style>
+        /* --- 样式保持不变 --- */
+        :root { --bg-color: #f0f2f5; --primary-color: #0068eb; --card-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); font-family: 'Roboto', 'Noto Sans SC', sans-serif; color: #333; padding-bottom: 40px; }
+        header { background: #fff; padding: 25px 20px; text-align: center; box-shadow: 0 1px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        h1 { margin: 0; font-size: 18px; color: #333; font-weight: 700; line-height: 1.4; }
+        .subtitle { font-size: 12px; color: #999; margin-top: 5px; }
+        .input-area { background: #fff; margin: 15px auto; max-width: 600px; padding: 15px; border-radius: 12px; box-shadow: var(--card-shadow); }
+        .input-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .input-field { border: 1px solid #eee; background: #f9f9f9; padding: 10px; border-radius: 8px; font-size: 14px; outline: none; font-family: inherit; box-sizing: border-box; transition: 0.2s; }
+        .input-field:focus { border-color: var(--primary-color); background: #fff; }
+        #input-to { flex: 1.2; } #input-tag { flex: 0.8; } #input-msg { width: 100%; }
+        .btn-submit { width: 100%; background: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.2s; }
+        .btn-submit:active { opacity: 0.8; transform: scale(0.99); }
+        .wall-container { padding: 0 15px; max-width: 1000px; margin: 0 auto; column-count: 2; column-gap: 15px; }
+        @media (min-width: 768px) { .wall-container { column-count: 4; } }
+        .honor-card { break-inside: avoid; background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: var(--card-shadow); position: relative; display: flex; flex-direction: column; border-top: 4px solid transparent; transition: transform 0.2s; }
+        .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 5px; }
+        .to-name { font-weight: 700; font-size: 15px; color: #222; display: flex; align-items: center; gap: 4px; }
+        .to-name i { font-size: 12px; color: #ccc; }
+        .tag-badge { font-size: 11px; padding: 3px 8px; border-radius: 10px; font-weight: 600; background: #f8f8f8; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card-msg { font-size: 14px; line-height: 1.6; color: #444; margin-bottom: 15px; word-wrap: break-word; }
+        .card-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f5f5f5; padding-top: 10px; margin-top: auto; }
+        .honor-icon { font-size: 16px; opacity: 0.2; color: #000; }
+        .like-btn { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #999; cursor: pointer; padding: 4px 8px; border-radius: 20px; transition: all 0.2s; user-select: none; }
+        .like-btn:active { transform: scale(0.9); }
+        .like-btn.liked { color: #ff4757; background: rgba(255, 71, 87, 0.08); }
+        .like-btn.liked i { font-weight: 900; }
+        .status-bar { text-align: center; font-size: 12px; color: #ccc; padding: 10px; }
+        /* 简单的加载动画 */
+        .spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid #ccc; border-radius: 50%; border-top-color: #0068eb; animation: spin 1s ease-in-out infinite; margin-right: 5px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>我拍了拍TA，<br>送上一份荣耀喝彩</h1>
+        <div class="subtitle">MOMENTA HONOR WALL</div>
+    </header>
+
+    <div class="input-area">
+        <div class="input-row">
+            <input type="text" id="input-to" class="input-field" placeholder="我想为谁喝彩 (姓名)">
+            <input type="text" id="input-tag" class="input-field" list="tag-options" placeholder="Tag: 标签">
+            <datalist id="tag-options">
+                <option value="最佳拍档"></option>
+                <option value="技术大牛"></option>
+                <option value="全能辅助"></option>
+                <option value="气氛组长"></option>
+                <option value="YYDS"></option>
+            </datalist>
+        </div>
+        <div class="input-row">
+            <input type="text" id="input-msg" class="input-field" placeholder="写下值得喝彩的瞬间..." maxlength="50">
+        </div>
+        <button class="btn-submit" onclick="publish()">
+            <i class="fas fa-thumbs-up"></i> 为TA点个赞
+        </button>
+    </div>
+
+    <div class="status-bar" id="status-text">
+        <span class="spinner"></span> 正在实时同步荣誉墙...
+    </div>
+
+    <div class="wall-container" id="wall">
+        <!-- 动态生成 -->
+    </div>
+
+    <script>
+        // --- 1. 初始化 Bmob ---
+        // ★★★ f6c698782d155982 ★★★
+        const SECRET_KEY = '你的Secret Key'; 
+        const API_SAFE_CODE = '574a33d45efbda2cb96c2faba1f0a05b'; 
+
+        // 初始化
+        Bmob.initialize(SECRET_KEY, API_SAFE_CODE);
+
+        // 颜色池
+        const colorPalette = ['#0068eb', '#1b48c5', '#1d2088', '#f67d2b', '#ffba40', '#6adcef', '#00aeff'];
+        function getRandomColor() { return colorPalette[Math.floor(Math.random() * colorPalette.length)]; }
+
+        // 本地记录点赞 (LocalStorage)
+        let myLikedIds = new Set(JSON.parse(localStorage.getItem('bmob_liked_ids') || '[]'));
+        
+        let cardsData = [];
+        const wall = document.getElementById('wall');
+
+        // --- 2. 获取数据 (轮询模式) ---
+        // 相比 WebSocket，轮询在免费版更稳定，不易断连
+        function fetchMessages() {
+            const query = Bmob.Query("HonorWall");
+            query.order("-createdAt"); // 按创建时间倒序
+            query.limit(50); // 获取前50条
+            
+            query.find().then(res => {
+                // 检查数据是否有变化（简单对比第一条数据的ID或总长度）
+                // 为了简单起见，这里每次都重新渲染，但在DOM操作前做Diff会更优
+                // 这里我们做个简单的 Diff：如果数据JSON字符串没变，就不重绘DOM，防止闪烁
+                const newDataStr = JSON.stringify(res);
+                const oldDataStr = JSON.stringify(cardsData);
+
+                if (newDataStr !== oldDataStr) {
+                    cardsData = res;
+                    render();
+                }
+            }).catch(err => {
+                console.log(err);
+            });
+        }
+
+        // --- 3. 渲染 UI ---
+        function render() {
+            // 这里为了防止图片/DOM完全重绘导致页面跳动，
+            // 简单做法是清空重绘。进阶做法是比对ID。
+            // 鉴于目前是纯文字卡片，重绘开销很小。
+            wall.innerHTML = "";
+            
+            cardsData.forEach(item => {
+                const el = createCardElement(item);
+                wall.appendChild(el);
+            });
+        }
+
+        function createCardElement(data) {
+            const div = document.createElement('div');
+            const isLiked = myLikedIds.has(data.objectId); // Bmob 的 ID 叫 objectId
+            const likeClass = isLiked ? "liked" : "";
+            const heartIcon = isLiked ? "fas fa-heart" : "far fa-heart";
+            
+            // 兼容旧数据：如果没有 color 字段，随机给一个
+            const cardColor = data.color || getRandomColor();
+
+            div.className = 'honor-card';
+            div.id = `card-${data.objectId}`;
+            div.style.borderTopColor = cardColor;
+
+            div.innerHTML = `
+                <div class="card-header">
+                    <span class="to-name"><i class="fas fa-user"></i> ${escapeHtml(data.to)}</span>
+                    <span class="tag-badge" style="color: ${cardColor}"># ${escapeHtml(data.tag)}</span>
+                </div>
+                <div class="card-msg">${escapeHtml(data.msg)}</div>
+                <div class="card-footer">
+                    <i class="honor-icon fas fa-quote-left"></i>
+                    <div class="like-btn ${likeClass}" onclick="handleLike('${data.objectId}', ${data.likes || 0})">
+                        <i class="${heartIcon}"></i>
+                        <span>${data.likes || 0}</span>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        // --- 4. 交互：发布 ---
+        function publish() {
+            const to = document.getElementById('input-to').value.trim();
+            const tag = document.getElementById('input-tag').value.trim() || "点赞"; 
+            const msg = document.getElementById('input-msg').value.trim();
+
+            if(!to || !msg) { alert("请填写完整信息！"); return; }
+
+            const query = Bmob.Query('HonorWall');
+            query.set("to", to);
+            query.set("tag", tag);
+            query.set("msg", msg);
+            query.set("likes", 0);
+            query.set("color", getRandomColor());
+
+            query.save().then(res => {
+                // 保存成功后，立即拉取一次最新数据
+                fetchMessages();
+                // 清空输入
+                document.getElementById('input-to').value = '';
+                document.getElementById('input-msg').value = '';
+                document.getElementById('input-tag').value = '';
+                alert("发布成功！");
+            }).catch(err => {
+                alert("发布失败: " + err);
+            });
+        }
+
+        // --- 5. 交互：点赞 ---
+        function handleLike(id, currentLikes) {
+            if (myLikedIds.has(id)) {
+                // 已经赞过 -> 提示不能重复，或暂不支持取消
+                // 为了逻辑简单，暂不支持取消赞，因为需要保证数据一致性
+                return;
+            }
+
+            // 本地立即 UI 响应 (乐观更新)
+            myLikedIds.add(id);
+            localStorage.setItem('bmob_liked_ids', JSON.stringify([...myLikedIds]));
+            
+            const btn = document.querySelector(`#card-${id} .like-btn`);
+            if(btn) {
+                btn.classList.add('liked');
+                btn.querySelector('i').className = 'fas fa-heart';
+                btn.querySelector('span').innerText = currentLikes + 1;
+            }
+
+            // 发送请求给后端 +1
+            const query = Bmob.Query('HonorWall');
+            query.get(id).then(res => {
+                res.set('likes', (res.likes || 0) + 1);
+                res.save();
+            }).catch(err => {
+                console.log(err);
+            });
+        }
+
+        // 防 XSS
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // --- 6. 启动轮询 ---
+        fetchMessages(); // 首次加载
+        setInterval(fetchMessages, 3000); // 每3秒同步一次数据
+
+    </script>
+</body>
+</html>
